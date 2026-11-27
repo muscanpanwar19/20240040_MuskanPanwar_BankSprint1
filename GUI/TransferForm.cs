@@ -6,9 +6,8 @@ using _20240040_MuskanPanwar_BankSprint1;
 namespace GUI
 {
     /// <summary>
-    /// Dedicated Intra-Account Transfer window demonstrating Form Inheritance (inherits BaseBankForm).
-    /// Provides ComboBox selections for Source and Destination accounts owned by the active customer.
-    /// Strictly enforces MVC principles: financial execution delegates exclusively to CustomerController.
+    /// Dedicated Intra-Account Transfer dialog inheriting BaseBankForm.
+    /// Allows bank staff to move funds between accounts owned by the active customer.
     /// </summary>
     public class TransferForm : BaseBankForm
     {
@@ -16,13 +15,11 @@ namespace GUI
         private readonly Customer _customer;
         private readonly Action _onTransferCompleted;
 
-        // UI Controls
         private ComboBox cboSource = null!;
         private ComboBox cboDestination = null!;
         private TextBox txtAmount = null!;
         private Label lblSourceBalance = null!;
         private Label lblDestBalance = null!;
-        private Label lblStatus = null!;
         private Button btnTransfer = null!;
         private Button btnClose = null!;
 
@@ -38,180 +35,152 @@ namespace GUI
 
         private void InitializeCustomComponents()
         {
-            this.Text = "Nova Premier Bank — Intra-Account Money Transfer";
-            this.ClientSize = new Size(620, 520);
-            this.FormBorderStyle = FormBorderStyle.FixedDialog;
-            this.MaximizeBox = false;
-            this.MinimizeBox = false;
-            this.StartPosition = FormStartPosition.CenterParent;
+            Text = "Intra-Account Transfer — Nova Premier Bank";
+            ClientSize = new Size(540, 430);
+            FormBorderStyle = FormBorderStyle.FixedDialog;
+            MaximizeBox = false;
+            MinimizeBox = false;
 
-            // Branded Top Header using BaseBankForm factory
-            Panel header = CreateBrandedHeader("Intra-Account Transfer", "Move funds between accounts owned by this customer", 620, 65);
-            this.Controls.Add(header);
+            Panel header = CreateBrandedHeader("Intra-Account Transfer", $"Customer: {_customer.Name} ({_customer.CustomerNumber})");
+            Controls.Add(header);
 
-            // Customer Info Banner
-            Panel custPanel = new Panel
+            // Customer Role Strip
+            Panel roleBar = new Panel
             {
-                Location = new Point(16, 75),
-                Size = new Size(588, 48),
-                BackColor = Color.White,
+                Location = new Point(20, 78),
+                Size = new Size(500, 36),
+                BackColor = CardBg,
                 BorderStyle = BorderStyle.FixedSingle
             };
 
-            Label lblCustInfo = new Label
+            Label lblRole = new Label
             {
-                Text = $"Active Customer: {_customer.Name} (ID: {_customer.CustomerNumber})",
-                Font = new Font("Segoe UI", 9.5F, FontStyle.Bold),
-                ForeColor = BrandNavy,
-                Location = new Point(12, 14),
-                AutoSize = true
+                Text = _customer.IsStaff
+                    ? "Account Tier: Bank Staff (50% discount applied on failed transaction fees)"
+                    : "Account Tier: Regular Customer (Standard fee schedule applies)",
+                Font = new Font("Segoe UI", 8.5F, _customer.IsStaff ? FontStyle.Bold : FontStyle.Regular),
+                ForeColor = _customer.IsStaff ? WarningAmber : TextMuted,
+                Dock = DockStyle.Fill,
+                TextAlign = ContentAlignment.MiddleLeft,
+                Padding = new Padding(10, 0, 10, 0)
+            };
+            roleBar.Controls.Add(lblRole);
+            Controls.Add(roleBar);
+
+            // Main Card
+            Panel card = new Panel
+            {
+                Location = new Point(20, 126),
+                Size = new Size(500, 232),
+                BackColor = CardBg,
+                BorderStyle = BorderStyle.FixedSingle
             };
 
-            Label lblStaffBadge = new Label
+            // Source
+            Label lblSrc = new Label
             {
-                Text = _customer.IsStaff ? "★ BANK STAFF (50% Fee Discount)" : "Regular Customer",
+                Text = "From Account (Source)",
+                Location = new Point(18, 16),
+                AutoSize = true,
                 Font = new Font("Segoe UI", 8.5F, FontStyle.Bold),
-                ForeColor = _customer.IsStaff ? Color.FromArgb(217, 119, 6) : Color.FromArgb(71, 85, 105),
-                Location = new Point(340, 15),
-                Size = new Size(230, 20),
-                TextAlign = ContentAlignment.MiddleRight
+                ForeColor = TextPrimary
             };
-
-            custPanel.Controls.Add(lblCustInfo);
-            custPanel.Controls.Add(lblStaffBadge);
-            this.Controls.Add(custPanel);
-
-            // Transfer GroupBox
-            GroupBox grpTransfer = new GroupBox
-            {
-                Text = " Transfer Details (Intra-Account Only) ",
-                Location = new Point(16, 132),
-                Size = new Size(588, 255),
-                Font = new Font("Segoe UI", 9F, FontStyle.Bold),
-                ForeColor = BrandNavy,
-                BackColor = Color.White
-            };
-
-            // Source Account
-            Label lblSource = new Label
-            {
-                Text = "Source Account (Debit):",
-                Location = new Point(20, 32),
-                Size = new Size(180, 18),
-                Font = new Font("Segoe UI", 8.5F, FontStyle.Bold),
-                ForeColor = TextSecondary
-            };
-            cboSource = new ComboBox
-            {
-                Location = new Point(20, 52),
-                Size = new Size(350, 24),
-                DropDownStyle = ComboBoxStyle.DropDownList,
-                Font = new Font("Segoe UI", 9F)
-            };
-            cboSource.SelectedIndexChanged += (s, e) => UpdateAccountBalances();
-
             lblSourceBalance = new Label
             {
                 Text = "Balance: $0.00",
-                Location = new Point(380, 54),
-                Size = new Size(185, 20),
-                Font = new Font("Segoe UI", 9F, FontStyle.Bold),
-                ForeColor = AccentBlue
-            };
-
-            // Destination Account
-            Label lblDest = new Label
-            {
-                Text = "Destination Account (Credit):",
-                Location = new Point(20, 92),
-                Size = new Size(200, 18),
+                Location = new Point(310, 16),
+                Size = new Size(170, 18),
+                TextAlign = ContentAlignment.MiddleRight,
                 Font = new Font("Segoe UI", 8.5F, FontStyle.Bold),
-                ForeColor = TextSecondary
+                ForeColor = BrandAccent
             };
-            cboDestination = new ComboBox
+            cboSource = new ComboBox
             {
-                Location = new Point(20, 112),
-                Size = new Size(350, 24),
-                DropDownStyle = ComboBoxStyle.DropDownList,
-                Font = new Font("Segoe UI", 9F)
+                Location = new Point(18, 38),
+                Size = new Size(462, 26),
+                DropDownStyle = ComboBoxStyle.DropDownList
             };
-            cboDestination.SelectedIndexChanged += (s, e) => UpdateAccountBalances();
+            cboSource.SelectedIndexChanged += (s, e) => UpdateAccountBalances();
 
+            // Destination
+            Label lblDst = new Label
+            {
+                Text = "To Account (Destination)",
+                Location = new Point(18, 78),
+                AutoSize = true,
+                Font = new Font("Segoe UI", 8.5F, FontStyle.Bold),
+                ForeColor = TextPrimary
+            };
             lblDestBalance = new Label
             {
                 Text = "Balance: $0.00",
-                Location = new Point(380, 114),
-                Size = new Size(185, 20),
-                Font = new Font("Segoe UI", 9F, FontStyle.Bold),
+                Location = new Point(310, 78),
+                Size = new Size(170, 18),
+                TextAlign = ContentAlignment.MiddleRight,
+                Font = new Font("Segoe UI", 8.5F, FontStyle.Bold),
                 ForeColor = SuccessGreen
             };
+            cboDestination = new ComboBox
+            {
+                Location = new Point(18, 100),
+                Size = new Size(462, 26),
+                DropDownStyle = ComboBoxStyle.DropDownList
+            };
+            cboDestination.SelectedIndexChanged += (s, e) => UpdateAccountBalances();
 
-            // Transfer Amount
+            // Amount
             Label lblAmt = new Label
             {
-                Text = "Transfer Amount ($):",
-                Location = new Point(20, 152),
-                Size = new Size(150, 18),
+                Text = "Transfer Amount ($)",
+                Location = new Point(18, 142),
+                AutoSize = true,
                 Font = new Font("Segoe UI", 8.5F, FontStyle.Bold),
-                ForeColor = TextSecondary
+                ForeColor = TextPrimary
             };
             txtAmount = new TextBox
             {
-                Location = new Point(20, 172),
-                Size = new Size(180, 24),
-                Font = new Font("Segoe UI", 9.5F, FontStyle.Regular),
+                Location = new Point(18, 164),
+                Size = new Size(180, 26),
+                Font = new Font("Segoe UI", 10F),
                 Text = "100.00"
             };
 
-            // Informational status note
-            lblStatus = new Label
+            Label lblHint = new Label
             {
-                Text = "Transfers between different customers are strictly prohibited. Overdraft limits and failed fees apply to source accounts.",
-                Location = new Point(20, 206),
-                Size = new Size(545, 38),
-                Font = new Font("Segoe UI", 8F, FontStyle.Regular),
-                ForeColor = TextSecondary,
-                BackColor = Color.FromArgb(248, 250, 252),
-                BorderStyle = BorderStyle.FixedSingle,
-                Padding = new Padding(4)
+                Text = "Transfers are restricted to accounts owned by the same customer.\nOverdraft limits and failed fees apply to the source account.",
+                Location = new Point(212, 158),
+                Size = new Size(270, 40),
+                Font = new Font("Segoe UI", 8F),
+                ForeColor = TextMuted
             };
 
-            grpTransfer.Controls.Add(lblSource);
-            grpTransfer.Controls.Add(cboSource);
-            grpTransfer.Controls.Add(lblSourceBalance);
-            grpTransfer.Controls.Add(lblDest);
-            grpTransfer.Controls.Add(cboDestination);
-            grpTransfer.Controls.Add(lblDestBalance);
-            grpTransfer.Controls.Add(lblAmt);
-            grpTransfer.Controls.Add(txtAmount);
-            grpTransfer.Controls.Add(lblStatus);
-            this.Controls.Add(grpTransfer);
+            card.Controls.AddRange(new Control[] { lblSrc, lblSourceBalance, cboSource, lblDst, lblDestBalance, cboDestination, lblAmt, txtAmount, lblHint });
+            Controls.Add(card);
 
-            // Action Buttons
+            // Buttons
             btnTransfer = new Button
             {
-                Text = "⇄ Execute Transfer",
-                Location = new Point(320, 420),
-                Size = new Size(160, 36)
+                Text = "Transfer Funds",
+                Location = new Point(276, 374),
+                Size = new Size(140, 34)
             };
-            StyleSuccessButton(btnTransfer);
+            StylePrimaryButton(btnTransfer);
             btnTransfer.Click += BtnTransfer_Click;
 
             btnClose = new Button
             {
-                Text = "Cancel / Close",
-                Location = new Point(490, 420),
-                Size = new Size(114, 36)
+                Text = "Cancel",
+                Location = new Point(426, 374),
+                Size = new Size(94, 34)
             };
-            btnClose.BackColor = Color.FromArgb(241, 245, 249);
-            btnClose.ForeColor = TextSecondary;
-            btnClose.FlatStyle = FlatStyle.Flat;
-            btnClose.FlatAppearance.BorderColor = Color.FromArgb(203, 213, 225);
-            btnClose.Font = new Font("Segoe UI", 8.5F, FontStyle.Bold);
-            btnClose.Click += (s, e) => this.Close();
+            StyleSecondaryButton(btnClose);
+            btnClose.Click += (s, e) => Close();
 
-            this.Controls.Add(btnTransfer);
-            this.Controls.Add(btnClose);
+            Controls.Add(btnTransfer);
+            Controls.Add(btnClose);
+
+            AcceptButton = btnTransfer;
+            CancelButton = btnClose;
         }
 
         private void PopulateAccountDropdowns()
@@ -221,28 +190,20 @@ namespace GUI
 
             if (_customer.Accounts.Count == 0)
             {
-                ShowWarning("This customer has no active accounts to transfer between.", "No Accounts");
+                ShowWarning("This customer has no active accounts.", "No Accounts");
                 btnTransfer.Enabled = false;
                 return;
             }
 
             foreach (var acc in _customer.Accounts)
             {
-                string display = $"{acc.AccountNumber} ({acc.AccountType}) - ${acc.Balance:F2}";
-                cboSource.Items.Add(display);
-                cboDestination.Items.Add(display);
+                string label = $"{acc.AccountNumber}  —  {acc.AccountType} (${acc.Balance:F2})";
+                cboSource.Items.Add(label);
+                cboDestination.Items.Add(label);
             }
 
             cboSource.SelectedIndex = 0;
-            if (cboDestination.Items.Count > 1)
-            {
-                cboDestination.SelectedIndex = 1;
-            }
-            else
-            {
-                cboDestination.SelectedIndex = 0;
-            }
-
+            cboDestination.SelectedIndex = cboDestination.Items.Count > 1 ? 1 : 0;
             UpdateAccountBalances();
         }
 
@@ -250,14 +211,14 @@ namespace GUI
         {
             if (cboSource.SelectedIndex >= 0 && cboSource.SelectedIndex < _customer.Accounts.Count)
             {
-                var srcAcc = _customer.Accounts[cboSource.SelectedIndex];
-                lblSourceBalance.Text = $"Avail: ${srcAcc.Balance:F2}";
+                var src = _customer.Accounts[cboSource.SelectedIndex];
+                lblSourceBalance.Text = $"Balance: ${src.Balance:F2}";
             }
 
             if (cboDestination.SelectedIndex >= 0 && cboDestination.SelectedIndex < _customer.Accounts.Count)
             {
-                var destAcc = _customer.Accounts[cboDestination.SelectedIndex];
-                lblDestBalance.Text = $"Avail: ${destAcc.Balance:F2}";
+                var dst = _customer.Accounts[cboDestination.SelectedIndex];
+                lblDestBalance.Text = $"Balance: ${dst.Balance:F2}";
             }
         }
 
@@ -265,19 +226,19 @@ namespace GUI
         {
             if (cboSource.SelectedIndex < 0 || cboDestination.SelectedIndex < 0)
             {
-                ShowWarning("Please select both a Source and Destination account.", "Missing Selection");
+                ShowWarning("Please select both a source and destination account.");
                 return;
             }
 
             if (cboSource.SelectedIndex == cboDestination.SelectedIndex)
             {
-                ShowWarning("Source and Destination accounts cannot be the same account.", "Identical Accounts");
+                ShowWarning("Source and destination accounts cannot be the same.");
                 return;
             }
 
             if (!decimal.TryParse(txtAmount.Text.Trim(), out decimal amount) || amount <= 0)
             {
-                ShowWarning("Please enter a valid transfer amount greater than $0.00.", "Invalid Amount");
+                ShowWarning("Please enter a valid positive transfer amount.");
                 txtAmount.Focus();
                 return;
             }
@@ -287,33 +248,30 @@ namespace GUI
 
             try
             {
-                // Delegate operation to MVC Controller
-                bool success = _controller.Transfer(_customer, sourceAcc, destAcc, amount);
-                if (success)
+                if (_controller.Transfer(_customer, sourceAcc, destAcc, amount))
                 {
                     ShowSuccess(
-                        $"Successfully transferred ${amount:F2} from {sourceAcc.AccountNumber} to {destAcc.AccountNumber}!\n\n" +
-                        $"New {sourceAcc.AccountNumber} Balance: ${sourceAcc.Balance:F2}\n" +
-                        $"New {destAcc.AccountNumber} Balance: ${destAcc.Balance:F2}",
-                        "Transfer Approved");
-
+                        $"Transferred ${amount:F2} from {sourceAcc.AccountNumber} to {destAcc.AccountNumber}.\n\n" +
+                        $"{sourceAcc.AccountNumber}: ${sourceAcc.Balance:F2}\n" +
+                        $"{destAcc.AccountNumber}: ${destAcc.Balance:F2}",
+                        "Transfer Complete");
                     _onTransferCompleted?.Invoke();
-                    this.Close();
+                    Close();
                 }
             }
             catch (InsufficientFundsException ex)
             {
-                ShowError(ex.Message, "Transfer Declined — Insufficient Funds");
+                ShowError(ex.Message, "Transfer Declined");
                 UpdateAccountBalances();
                 _onTransferCompleted?.Invoke();
             }
             catch (BankingException ex)
             {
-                ShowWarning(ex.Message, "Banking Rule Alert");
+                ShowWarning(ex.Message, "Transfer Rejected");
             }
             catch (Exception ex)
             {
-                ShowError("An unexpected error occurred during transfer: " + ex.Message, "System Error");
+                ShowError("Unexpected error: " + ex.Message);
             }
         }
     }
