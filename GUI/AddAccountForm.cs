@@ -6,8 +6,8 @@ using _20240040_MuskanPanwar_BankSprint1;
 namespace GUI
 {
     /// <summary>
-    /// Dynamic Account Creation window demonstrating Form Inheritance (inherits BaseBankForm).
-    /// Allows bank operators to add new Everyday, Investment, or Omni accounts to a customer at runtime (Task 3).
+    /// Dynamic Account Creation dialog inheriting BaseBankForm.
+    /// Allows bank staff to open new Everyday, Investment, or Omni accounts for a customer at runtime.
     /// </summary>
     public class AddAccountForm : BaseBankForm
     {
@@ -15,14 +15,11 @@ namespace GUI
         private readonly Customer _customer;
         private readonly Action _onAccountCreated;
 
-        // UI Controls
         private ComboBox cboAccountType = null!;
         private TextBox txtAccountNumber = null!;
         private TextBox txtInitialDeposit = null!;
         private TextBox txtInterestRate = null!;
         private TextBox txtOverdraftLimit = null!;
-        private Label lblInterestRate = null!;
-        private Label lblOverdraftLimit = null!;
         private Label lblTypeInfo = null!;
         private Button btnCreate = null!;
         private Button btnCancel = null!;
@@ -38,169 +35,73 @@ namespace GUI
 
         private void InitializeCustomComponents()
         {
-            this.Text = "Nova Premier Bank — Add New Account";
-            this.ClientSize = new Size(540, 510);
-            this.FormBorderStyle = FormBorderStyle.FixedDialog;
-            this.MaximizeBox = false;
-            this.MinimizeBox = false;
-            this.StartPosition = FormStartPosition.CenterParent;
+            Text = "Open New Account — Nova Premier Bank";
+            ClientSize = new Size(500, 420);
+            FormBorderStyle = FormBorderStyle.FixedDialog;
+            MaximizeBox = false;
+            MinimizeBox = false;
 
-            // Branded Top Header
-            Panel header = CreateBrandedHeader("Add New Account", $"Assign an additional account to {_customer.Name}", 540, 65);
-            this.Controls.Add(header);
+            Panel header = CreateBrandedHeader("Open New Account", $"Assign a new account to {_customer.Name} ({_customer.CustomerNumber})");
+            Controls.Add(header);
 
-            // Group Container
-            GroupBox grpDetails = new GroupBox
+            Panel card = new Panel
             {
-                Text = " Account Specification ",
-                Location = new Point(16, 78),
-                Size = new Size(508, 360),
-                Font = new Font("Segoe UI", 9F, FontStyle.Bold),
-                ForeColor = BrandNavy,
-                BackColor = Color.White
+                Location = new Point(20, 80),
+                Size = new Size(460, 268),
+                BackColor = CardBg,
+                BorderStyle = BorderStyle.FixedSingle
             };
 
-            // Account Type
-            Label lblType = new Label
-            {
-                Text = "Account Type:",
-                Location = new Point(20, 28),
-                Size = new Size(130, 18),
-                Font = new Font("Segoe UI", 8.5F, FontStyle.Bold),
-                ForeColor = TextSecondary
-            };
-            cboAccountType = new ComboBox
-            {
-                Location = new Point(20, 48),
-                Size = new Size(220, 24),
-                DropDownStyle = ComboBoxStyle.DropDownList,
-                Font = new Font("Segoe UI", 9F)
-            };
+            // Row 1: Type & Number
+            Label lblType = new Label { Text = "Account Type", Location = new Point(18, 16), AutoSize = true, Font = new Font("Segoe UI", 8.5F, FontStyle.Bold) };
+            cboAccountType = new ComboBox { Location = new Point(18, 38), Size = new Size(202, 26), DropDownStyle = ComboBoxStyle.DropDownList };
             cboAccountType.Items.AddRange(new object[] { "Everyday Account", "Investment Account", "Omni Account" });
             cboAccountType.SelectedIndex = 0;
             cboAccountType.SelectedIndexChanged += CboAccountType_SelectedIndexChanged;
 
-            // Account Number
-            Label lblNum = new Label
-            {
-                Text = "Account Number:",
-                Location = new Point(260, 28),
-                Size = new Size(140, 18),
-                Font = new Font("Segoe UI", 8.5F, FontStyle.Bold),
-                ForeColor = TextSecondary
-            };
-            txtAccountNumber = new TextBox
-            {
-                Location = new Point(260, 48),
-                Size = new Size(225, 24),
-                Font = new Font("Segoe UI", 9F)
-            };
+            Label lblNum = new Label { Text = "Account Number", Location = new Point(238, 16), AutoSize = true, Font = new Font("Segoe UI", 8.5F, FontStyle.Bold) };
+            txtAccountNumber = new TextBox { Location = new Point(238, 38), Size = new Size(202, 26) };
 
-            // Opening Balance
-            Label lblDep = new Label
-            {
-                Text = "Initial Deposit ($):",
-                Location = new Point(20, 88),
-                Size = new Size(150, 18),
-                Font = new Font("Segoe UI", 8.5F, FontStyle.Bold),
-                ForeColor = TextSecondary
-            };
-            txtInitialDeposit = new TextBox
-            {
-                Location = new Point(20, 108),
-                Size = new Size(220, 24),
-                Font = new Font("Segoe UI", 9F),
-                Text = "250.00"
-            };
+            // Row 2: Initial Deposit & Interest Rate
+            Label lblDep = new Label { Text = "Opening Deposit ($)", Location = new Point(18, 78), AutoSize = true, Font = new Font("Segoe UI", 8.5F, FontStyle.Bold) };
+            txtInitialDeposit = new TextBox { Location = new Point(18, 100), Size = new Size(202, 26), Text = "250.00" };
 
-            // Interest Rate
-            lblInterestRate = new Label
-            {
-                Text = "Interest Rate (%):",
-                Location = new Point(260, 88),
-                Size = new Size(150, 18),
-                Font = new Font("Segoe UI", 8.5F, FontStyle.Bold),
-                ForeColor = TextSecondary
-            };
-            txtInterestRate = new TextBox
-            {
-                Location = new Point(260, 108),
-                Size = new Size(225, 24),
-                Font = new Font("Segoe UI", 9F),
-                Text = "4.50",
-                Enabled = false
-            };
+            Label lblRate = new Label { Text = "Interest Rate (%)", Location = new Point(238, 78), AutoSize = true, Font = new Font("Segoe UI", 8.5F, FontStyle.Bold) };
+            txtInterestRate = new TextBox { Location = new Point(238, 100), Size = new Size(202, 26), Text = "4.50", Enabled = false };
 
-            // Overdraft Limit
-            lblOverdraftLimit = new Label
-            {
-                Text = "Overdraft Limit ($):",
-                Location = new Point(20, 148),
-                Size = new Size(150, 18),
-                Font = new Font("Segoe UI", 8.5F, FontStyle.Bold),
-                ForeColor = TextSecondary
-            };
-            txtOverdraftLimit = new TextBox
-            {
-                Location = new Point(20, 168),
-                Size = new Size(220, 24),
-                Font = new Font("Segoe UI", 9F),
-                Text = "500.00",
-                Enabled = false
-            };
+            // Row 3: Overdraft Limit
+            Label lblOd = new Label { Text = "Overdraft Limit ($)", Location = new Point(18, 140), AutoSize = true, Font = new Font("Segoe UI", 8.5F, FontStyle.Bold) };
+            txtOverdraftLimit = new TextBox { Location = new Point(18, 162), Size = new Size(202, 26), Text = "500.00", Enabled = false };
 
-            // Information Box
+            // Info Box
             lblTypeInfo = new Label
             {
-                Text = "Everyday Account: Standard checking with zero interest, zero overdraft, and zero failed transaction fees.",
-                Location = new Point(20, 210),
-                Size = new Size(465, 60),
-                Font = new Font("Segoe UI", 8.5F, FontStyle.Regular),
-                ForeColor = TextSecondary,
-                BackColor = Color.FromArgb(248, 250, 252),
+                Text = "Everyday Account: 0% interest, no overdraft facility, and $0 failed transaction fees.",
+                Location = new Point(18, 202),
+                Size = new Size(422, 48),
+                Font = new Font("Segoe UI", 8.5F),
+                ForeColor = TextMuted,
+                BackColor = CanvasBg,
                 BorderStyle = BorderStyle.FixedSingle,
-                Padding = new Padding(6)
+                Padding = new Padding(8, 6, 8, 6)
             };
 
-            grpDetails.Controls.Add(lblType);
-            grpDetails.Controls.Add(cboAccountType);
-            grpDetails.Controls.Add(lblNum);
-            grpDetails.Controls.Add(txtAccountNumber);
-            grpDetails.Controls.Add(lblDep);
-            grpDetails.Controls.Add(txtInitialDeposit);
-            grpDetails.Controls.Add(lblInterestRate);
-            grpDetails.Controls.Add(txtInterestRate);
-            grpDetails.Controls.Add(lblOverdraftLimit);
-            grpDetails.Controls.Add(txtOverdraftLimit);
-            grpDetails.Controls.Add(lblTypeInfo);
-            this.Controls.Add(grpDetails);
+            card.Controls.AddRange(new Control[] { lblType, cboAccountType, lblNum, txtAccountNumber, lblDep, txtInitialDeposit, lblRate, txtInterestRate, lblOd, txtOverdraftLimit, lblTypeInfo });
+            Controls.Add(card);
 
-            // Action Buttons
-            btnCreate = new Button
-            {
-                Text = "+ Open Account",
-                Location = new Point(276, 452),
-                Size = new Size(135, 36)
-            };
+            btnCreate = new Button { Text = "Open Account", Location = new Point(246, 364), Size = new Size(130, 34) };
             StyleSuccessButton(btnCreate);
             btnCreate.Click += BtnCreate_Click;
 
-            btnCancel = new Button
-            {
-                Text = "Cancel",
-                Location = new Point(418, 452),
-                Size = new Size(106, 36)
-            };
-            btnCancel.BackColor = Color.FromArgb(241, 245, 249);
-            btnCancel.ForeColor = TextSecondary;
-            btnCancel.FlatStyle = FlatStyle.Flat;
-            btnCancel.FlatAppearance.BorderColor = Color.FromArgb(203, 213, 225);
-            btnCancel.Font = new Font("Segoe UI", 8.5F, FontStyle.Bold);
-            btnCancel.Click += (s, e) => this.Close();
+            btnCancel = new Button { Text = "Cancel", Location = new Point(386, 364), Size = new Size(94, 34) };
+            StyleSecondaryButton(btnCancel);
+            btnCancel.Click += (s, e) => Close();
 
-            this.Controls.Add(btnCreate);
-            this.Controls.Add(btnCancel);
+            Controls.Add(btnCreate);
+            Controls.Add(btnCancel);
 
+            AcceptButton = btnCreate;
+            CancelButton = btnCancel;
             SuggestAccountNumber();
         }
 
@@ -209,36 +110,28 @@ namespace GUI
             SuggestAccountNumber();
             switch (cboAccountType.SelectedIndex)
             {
-                case 0: // Everyday
+                case 0:
                     txtInterestRate.Enabled = false;
                     txtOverdraftLimit.Enabled = false;
-                    lblTypeInfo.Text = "Everyday Account: Standard checking with zero interest, zero overdraft, and zero failed transaction fees.";
+                    lblTypeInfo.Text = "Everyday Account: 0% interest, no overdraft facility, and $0 failed transaction fees.";
                     break;
-
-                case 1: // Investment
+                case 1:
                     txtInterestRate.Enabled = true;
                     txtOverdraftLimit.Enabled = false;
-                    lblTypeInfo.Text = "Investment Account: Accrues compound interest. Failed transactions incur a $10 fee ($5 for bank staff). No overdraft.";
+                    lblTypeInfo.Text = "Investment Account: Variable interest on positive balance. Failed withdrawals incur $10 fee ($5 staff).";
                     break;
-
-                case 2: // Omni
+                case 2:
                     txtInterestRate.Enabled = true;
                     txtOverdraftLimit.Enabled = true;
-                    lblTypeInfo.Text = "Omni Account: Permits overdraft up to approved limit. Failed breaches incur a $10 fee ($5 staff). Interest applies on balances over $1,000.";
+                    lblTypeInfo.Text = "Omni Account: Overdraft up to limit, interest on balances over $1,000, $10 failed fee ($5 staff).";
                     break;
             }
         }
 
         private void SuggestAccountNumber()
         {
-            string prefix = cboAccountType.SelectedIndex switch
-            {
-                1 => "INV",
-                2 => "OMN",
-                _ => "ED"
-            };
-            int count = _customer.Accounts.Count + 1;
-            txtAccountNumber.Text = $"{prefix}-{_customer.CustomerNumber}-0{count}";
+            string prefix = cboAccountType.SelectedIndex switch { 1 => "INV", 2 => "OMN", _ => "ED" };
+            txtAccountNumber.Text = $"{prefix}-{_customer.CustomerNumber}-0{_customer.Accounts.Count + 1}";
         }
 
         private void BtnCreate_Click(object? sender, EventArgs e)
@@ -246,14 +139,14 @@ namespace GUI
             string accNum = txtAccountNumber.Text.Trim();
             if (string.IsNullOrWhiteSpace(accNum))
             {
-                ShowWarning("Please provide a valid account number.", "Missing Account Number");
+                ShowWarning("Please enter an account number.");
                 txtAccountNumber.Focus();
                 return;
             }
 
             if (!decimal.TryParse(txtInitialDeposit.Text.Trim(), out decimal initialDeposit) || initialDeposit < 0)
             {
-                ShowWarning("Initial deposit must be a valid amount of $0.00 or greater.", "Invalid Deposit");
+                ShowWarning("Opening deposit must be $0.00 or greater.");
                 txtInitialDeposit.Focus();
                 return;
             }
@@ -263,31 +156,26 @@ namespace GUI
 
             if (txtInterestRate.Enabled && (!decimal.TryParse(txtInterestRate.Text.Trim(), out interestRate) || interestRate < 0))
             {
-                ShowWarning("Interest rate must be a valid percentage (0.00 or higher).", "Invalid Rate");
+                ShowWarning("Please enter a valid non-negative interest rate.");
                 txtInterestRate.Focus();
                 return;
             }
 
             if (txtOverdraftLimit.Enabled && (!decimal.TryParse(txtOverdraftLimit.Text.Trim(), out overdraftLimit) || overdraftLimit < 0))
             {
-                ShowWarning("Overdraft limit must be a valid amount (0.00 or higher).", "Invalid Overdraft");
+                ShowWarning("Please enter a valid non-negative overdraft limit.");
                 txtOverdraftLimit.Focus();
                 return;
             }
 
-            string rawType = cboAccountType.SelectedIndex switch
-            {
-                1 => "Investment",
-                2 => "Omni",
-                _ => "Everyday"
-            };
+            string rawType = cboAccountType.SelectedIndex switch { 1 => "Investment", 2 => "Omni", _ => "Everyday" };
 
             try
             {
                 Account newAcc = _controller.AddAccount(_customer.CustomerNumber, rawType, accNum, initialDeposit, interestRate, overdraftLimit);
-                ShowSuccess($"Account {newAcc.AccountNumber} ({newAcc.AccountType}) successfully created with opening balance ${newAcc.Balance:F2}!", "Account Created");
+                ShowSuccess($"Opened {newAcc.AccountType} account {newAcc.AccountNumber} with balance ${newAcc.Balance:F2}.", "Account Opened");
                 _onAccountCreated?.Invoke();
-                this.Close();
+                Close();
             }
             catch (ArgumentException ex)
             {
@@ -295,7 +183,7 @@ namespace GUI
             }
             catch (Exception ex)
             {
-                ShowError("Failed to create account: " + ex.Message, "Creation Error");
+                ShowError("Could not create account: " + ex.Message);
             }
         }
     }
